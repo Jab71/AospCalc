@@ -5,13 +5,18 @@
      Buttons at the bottom (rows do not stretch over the screen).
      Colours come only from theme attributes (?android:attr/colorAccent,
      textColorPrimary/Secondary): no custom colors, styles or drawables. -->
-<LinearLayout
+<FrameLayout
     android:id="@+id/rootLayout"
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:layout_height="match_parent">
+
+    <!-- Main calculator content (panel overlays it when open). -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="16dp">
 
     <!-- Top bar: history (system icon) left, square root (text) right. -->
     <LinearLayout
@@ -316,4 +321,79 @@
         </LinearLayout>
 
     </LinearLayout>
-</LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Tap-catcher over the calculator while the panel is open. -->
+    <View
+        android:id="@+id/historyScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent"
+        android:visibility="gone" />
+
+    <!-- History panel sliding in from the left (stock drawer style).
+         Background and shadow are theme resources only; the panel is
+         translated off-screen in code when closed. -->
+    <LinearLayout
+        android:id="@+id/historyPanel"
+        android:layout_width="280dp"
+        android:layout_height="match_parent"
+        android:background="?android:attr/windowBackground"
+        android:elevation="8dp"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btnCloseHistory"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/close_history"
+                android:src="@android:drawable/ic_menu_revert" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/history_title"
+                android:textAppearance="?android:attr/textAppearanceLarge" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/historyEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/history_empty"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:textColor="?android:attr/textColorSecondary"
+            android:visibility="gone" />
+
+        <ListView
+            android:id="@+id/historyList"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:divider="?android:attr/listDivider"
+            android:dividerHeight="1dp" />
+
+        <Button
+            android:id="@+id/btnClearHistory"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="start"
+            android:layout_marginTop="12dp"
+            android:text="@string/clear_history" />
+
+    </LinearLayout>
+
+</FrameLayout>

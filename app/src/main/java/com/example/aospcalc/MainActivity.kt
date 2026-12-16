@@ -1,10 +1,13 @@
 package com.example.aospcalc
 
 import android.app.Activity
-import android.content.Intent
 import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageButton
+import android.widget.ListView
+import android.widget.SimpleAdapter
 import android.widget.TextView
 
 /**
@@ -19,6 +22,11 @@ class MainActivity : Activity() {
     private lateinit var historyText: TextView
     private lateinit var inputText: TextView
     private lateinit var outputText: TextView
+    private lateinit var historyPanel: View
+    private lateinit var historyScrim: View
+    private lateinit var historyList: ListView
+    private lateinit var historyEmpty: TextView
+    private var historyPanelOpen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,6 +36,11 @@ class MainActivity : Activity() {
         inputText = findViewById(R.id.inputText)
         outputText = findViewById(R.id.outputText)
         applySystemBarInsets(findViewById(R.id.rootLayout))
+        historyPanel = findViewById(R.id.historyPanel)
+        historyScrim = findViewById(R.id.historyScrim)
+        historyList = findViewById(R.id.historyList)
+        historyEmpty = findViewById(R.id.historyEmpty)
+        setupHistoryPanel()
 
         val digits = mapOf(
             R.id.btn0 to '0',
@@ -93,19 +106,85 @@ class MainActivity : Activity() {
             update()
         }
         findViewById<ImageButton>(R.id.btnHistory).setOnClickListener {
-            startActivityForResult(Intent(this, HistoryActivity::class.java), REQUEST_HISTORY)
+            openHistoryPanel()
         }
 
         update()
     }
 
-    @Deprecated("Legacy framework result API: no AndroidX in this app")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_HISTORY && resultCode == RESULT_OK) {
-            data?.getStringExtra(HistoryActivity.EXTRA_RESULT)?.let { engine.loadResult(it) }
+    @Deprecated("Framework back handling without AndroidX")
+    override fun onBackPressed() {
+        if (historyPanelOpen) {
+            closeHistoryPanel()
+        } else {
+            super.onBackPressed()
+        }
+    }
+
+    private fun setupHistoryPanel() {
+        historyList.setOnItemClickListener { _, _, position, _ ->
+            engine.loadResult(engine.historyEntries[position].result)
+            closeHistoryPanel()
             update()
         }
+        findViewById<Button>(R.id.btnClearHistory).setOnClickListener {
+            engine.clearHistory()
+            saveHistory()
+            refreshHistoryPanel()
+        }
+        findViewById<ImageButton>(R.id.btnCloseHistory).setOnClickListener {
+            closeHistoryPanel()
+        }
+        historyScrim.setOnClickListener {
+            closeHistoryPanel()
+        }
+    }
+
+    private fun refreshHistoryPanel() {
+        val entries = engine.historyEntries
+        val rows = entries.map { entry ->
+            mapOf(
+                "expr" to entry.expression,
+                "result" to "= " + entry.result.replace('.', ',')
+            )
+        }
+        historyList.adapter = SimpleAdapter(
+            this,
+            rows,
+            R.layout.item_history,
+            arrayOf("expr", "result"),
+            intArrayOf(R.id.exprText, R.id.resultText)
+        )
+        historyEmpty.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
+        historyList.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun openHistoryPanel() {
+        if (historyPanelOpen) return
+        refreshHistoryPanel()
+        historyScrim.visibility = View.VISIBLE
+        historyPanel.visibility = View.VISIBLE
+        historyPanel.translationX = -panelWidthPx()
+        historyPanel.animate().translationX(0f).setDuration(250L).start()
+        historyPanelOpen = true
+    }
+
+    private fun closeHistoryPanel() {
+        if (!historyPanelOpen) return
+        historyPanelOpen = false
+        historyPanel.animate()
+            .translationX(-panelWidthPx())
+            .setDuration(200L)
+            .withEndAction {
+                historyPanel.visibility = View.GONE
+                historyScrim.visibility = View.GONE
+            }
+            .start()
+    }
+
+    private fun panelWidthPx(): Float {
+        val lp = historyPanel.layoutParams as? ViewGroup.MarginLayoutParams
+        return (lp?.width ?: 0).toFloat()
     }
 
     override fun onPause() {
@@ -138,7 +217,4 @@ class MainActivity : Activity() {
         outputText.text = engine.output
     }
 
-    companion object {
-        private const val REQUEST_HISTORY = 1001
-    }
 }
