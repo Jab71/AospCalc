@@ -6,6 +6,8 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -210,19 +212,11 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Easter egg: input 1337 + '=' posts a bounded burst of
-     * [EASTER_BURST_COUNT] identical text notifications, one per
-     * second, each with its own id so they stack in the shade.
-     * Nothing repeats after the burst unless 1337 is entered again.
-     * Framework Notification API only.
+     * Easter egg: input 1337 + '=' posts a plain text notification
+     * first, then (900 ms later) a second one with the compressed
+     * picture in BigPictureStyle. Framework Notification API only.
      */
     private fun showEasterEgg() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestNotificationPermissionIfNeeded()
-            return
-        }
         val manager = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
@@ -245,12 +239,22 @@ class MainActivity : Activity() {
                 .setContentText(getString(R.string.easter_text))
                 .setAutoCancel(true)
         }
-        val handler = Handler(Looper.getMainLooper())
-        for (index in 0 until EASTER_BURST_COUNT) {
-            handler.postDelayed(
-                { manager.notify(NOTIF_EASTER_TEXT + index, newBuilder().build()) },
-                index * 1000L
-            )
+        manager.notify(NOTIF_EASTER_TEXT, newBuilder().build())
+        Handler(Looper.getMainLooper()).postDelayed({
+            val bitmap = decodeEasterBitmap() ?: return@postDelayed
+            val pictureStyle = Notification.BigPictureStyle()
+                .bigPicture(bitmap)
+                .setBigContentTitle(getString(R.string.easter_text))
+                .setSummaryText(getString(R.string.easter_text))
+            manager.notify(NOTIF_EASTER_PIC, newBuilder().setStyle(pictureStyle).build())
+        }, 900L)
+    }
+
+    private fun decodeEasterBitmap(): Bitmap? {
+        return try {
+            assets.open("easter.jpg").use { BitmapFactory.decodeStream(it) }
+        } catch (e: Exception) {
+            null
         }
     }
 
@@ -372,6 +376,6 @@ class MainActivity : Activity() {
         private const val REQUEST_POST_NOTIFICATIONS = 1001
         private const val CHANNEL_EASTER = "easter"
         private const val NOTIF_EASTER_TEXT = 1337
-        private const val EASTER_BURST_COUNT = 10
+        private const val NOTIF_EASTER_PIC = 1338
     }
 }
