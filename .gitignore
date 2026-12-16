@@ -1,5 +1,4 @@
 keystore.properties
-app/src/main/assets/easter.jpg
 local.properties
 *.jks
 build/

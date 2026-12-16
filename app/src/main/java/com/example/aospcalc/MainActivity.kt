@@ -1,17 +1,7 @@
 package com.example.aospcalc
 
-import android.Manifest
 import android.app.Activity
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -43,7 +33,6 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        requestNotificationPermissionIfNeeded()
 
         historyText = findViewById(R.id.historyText)
         inputText = findViewById(R.id.inputText)
@@ -96,10 +85,8 @@ class MainActivity : Activity() {
             update()
         }
         findViewById<Button>(R.id.btnEquals).setOnClickListener {
-            val easter = engine.input == "1337"
             engine.equals()
             update()
-            if (easter) showEasterEgg()
         }
         findViewById<Button>(R.id.btnClear).setOnClickListener {
             engine.clear()
@@ -198,64 +185,6 @@ class MainActivity : Activity() {
         }
 
         update()
-    }
-
-    private fun requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(
-                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                REQUEST_POST_NOTIFICATIONS
-            )
-        }
-    }
-
-    /**
-     * Easter egg: input 1337 + '=' posts a plain text notification
-     * first, then (900 ms later) a second one with the compressed
-     * picture in BigPictureStyle. Framework Notification API only.
-     */
-    private fun showEasterEgg() {
-        val manager = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_EASTER,
-                getString(R.string.easter_channel),
-                NotificationManager.IMPORTANCE_HIGH
-            )
-            manager.createNotificationChannel(channel)
-        }
-        fun newBuilder(): Notification.Builder {
-            val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                Notification.Builder(this, CHANNEL_EASTER)
-            } else {
-                @Suppress("DEPRECATION")
-                Notification.Builder(this)
-            }
-            return builder
-                .setSmallIcon(android.R.drawable.sym_def_app_icon)
-                .setContentTitle(getString(R.string.app_name))
-                .setContentText(getString(R.string.easter_text))
-                .setAutoCancel(true)
-        }
-        manager.notify(NOTIF_EASTER_TEXT, newBuilder().build())
-        Handler(Looper.getMainLooper()).postDelayed({
-            val bitmap = decodeEasterBitmap() ?: return@postDelayed
-            val pictureStyle = Notification.BigPictureStyle()
-                .bigPicture(bitmap)
-                .setBigContentTitle(getString(R.string.easter_text))
-                .setSummaryText(getString(R.string.easter_text))
-            manager.notify(NOTIF_EASTER_PIC, newBuilder().setStyle(pictureStyle).build())
-        }, 900L)
-    }
-
-    private fun decodeEasterBitmap(): Bitmap? {
-        return try {
-            assets.open("easter.jpg").use { BitmapFactory.decodeStream(it) }
-        } catch (e: Exception) {
-            null
-        }
     }
 
     @Deprecated("Framework back handling without AndroidX")
@@ -372,10 +301,4 @@ class MainActivity : Activity() {
         outputText.text = engine.output
     }
 
-    companion object {
-        private const val REQUEST_POST_NOTIFICATIONS = 1001
-        private const val CHANNEL_EASTER = "easter"
-        private const val NOTIF_EASTER_TEXT = 1337
-        private const val NOTIF_EASTER_PIC = 1338
-    }
 }
