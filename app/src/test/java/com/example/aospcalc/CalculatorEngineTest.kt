@@ -274,4 +274,155 @@ class CalculatorEngineTest {
         assertEquals(0, HistoryCodec.decode(null).size)
         assertEquals(0, HistoryCodec.decode("").size)
     }
+
+    @Test
+    fun parenthesesWithImplicitMultiplication() {
+        val c = CalculatorEngine()
+        c.inputLeftParen()
+        type(c, "2")
+        c.inputOperator('+')
+        type(c, "1")
+        c.inputRightParen()
+        type(c, "3")
+        assertEquals("(2+1)3", c.input)
+        c.equals()
+        assertEquals("9", c.input)
+        assertEquals("(2 + 1)×3 =", c.history)
+    }
+
+    @Test
+    fun trigUsesDegrees() {
+        val c = CalculatorEngine()
+        c.inputFunction("sin")
+        type(c, "30")
+        c.inputRightParen()
+        assertEquals("sin(30)", c.input)
+        assertEquals("= 0,5", c.output)
+        c.equals()
+        assertEquals("0,5", c.input)
+        assertEquals("sin(30) =", c.history)
+    }
+
+    @Test
+    fun powerIsRightAssociative() {
+        val c = CalculatorEngine()
+        type(c, "2")
+        c.inputOperator('^')
+        type(c, "3")
+        c.inputOperator('^')
+        type(c, "2")
+        c.equals()
+        assertEquals("512", c.input)
+    }
+
+    @Test
+    fun factorial() {
+        val c = CalculatorEngine()
+        type(c, "5")
+        c.inputFactorial()
+        assertEquals("5!", c.input)
+        c.equals()
+        assertEquals("120", c.input)
+    }
+
+    @Test
+    fun constantsPiAndE() {
+        val c = CalculatorEngine()
+        c.inputConstant("π")
+        type(c, "2")
+        assertEquals("π2", c.input)
+        c.equals()
+        assertEquals("6,2831853072", c.input)
+
+        val d = CalculatorEngine()
+        d.inputConstant("e")
+        d.inputOperator('+')
+        type(d, "1")
+        d.equals()
+        assertEquals("3,7182818285", d.input)
+    }
+
+    @Test
+    fun lnAndLog() {
+        val c = CalculatorEngine()
+        c.inputFunction("ln")
+        c.inputConstant("e")
+        c.inputRightParen()
+        c.equals()
+        assertEquals("1", c.input)
+
+        val d = CalculatorEngine()
+        d.inputFunction("log")
+        type(d, "100")
+        d.inputRightParen()
+        d.equals()
+        assertEquals("2", d.input)
+    }
+
+    @Test
+    fun sqrtFunction() {
+        val c = CalculatorEngine()
+        c.inputFunction("sqrt")
+        type(c, "9")
+        c.inputRightParen()
+        assertEquals("√(9)", c.input)
+        c.equals()
+        assertEquals("3", c.input)
+    }
+
+    @Test
+    fun absFunction() {
+        val c = CalculatorEngine()
+        c.inputFunction("abs")
+        type(c, "5")
+        c.negate()
+        c.inputRightParen()
+        assertEquals("abs(−5)", c.input)
+        c.equals()
+        assertEquals("5", c.input)
+    }
+
+    @Test
+    fun inverseTrigReturnsDegrees() {
+        val c = CalculatorEngine()
+        c.inputFunction("asin")
+        type(c, "1")
+        c.inputRightParen()
+        c.equals()
+        assertEquals("90", c.input)
+    }
+
+    @Test
+    fun unclosedParenthesisAutoClosesForPreviewAndEquals() {
+        val c = CalculatorEngine()
+        c.inputLeftParen()
+        type(c, "2")
+        c.inputOperator('+')
+        type(c, "3")
+        assertEquals("= 5", c.output)
+        c.equals()
+        assertEquals("5", c.input)
+        assertEquals("(2 + 3) =", c.history)
+    }
+
+    @Test
+    fun tanOfNinetyDegreesShowsError() {
+        val c = CalculatorEngine()
+        c.inputFunction("tan")
+        type(c, "90")
+        c.inputRightParen()
+        c.equals()
+        assertEquals("Error", c.input)
+    }
+
+    @Test
+    fun backspaceRemovesWholeFunctionToken() {
+        val c = CalculatorEngine()
+        c.inputFunction("sin")
+        type(c, "3")
+        c.backspace()
+        assertEquals("sin(", c.input)
+        c.backspace()
+        assertEquals("0", c.input)
+    }
 }

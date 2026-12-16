@@ -43,7 +43,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/desc_sqrt"
+            android:contentDescription="@string/desc_science"
             android:text="@string/key_sqrt"
             android:textColor="?android:attr/textColorPrimary"
             android:textSize="24sp" />
@@ -94,6 +94,198 @@
         android:layout_marginTop="12dp"
         android:layout_marginBottom="12dp"
         android:background="?android:attr/listDivider" />
+
+    <!-- Scientific panel: toggled by the top-right sqrt button,
+         hidden by default; plain framework Buttons with text labels. -->
+    <LinearLayout
+        android:id="@+id/sciencePanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnParenL"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_paren_left"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnParenR"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_paren_right"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnPi"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_pi"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnConstE"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_const_e"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnSquare"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_square"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnPower"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_power"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnSin"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_sin"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnCos"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_cos"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnTan"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_tan"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnLn"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_ln"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnLog"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_log"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnSqrtFunc"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_sqrt"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnAsin"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_asin"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnAcos"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_acos"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnAtan"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_atan"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnFactorial"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_factorial"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnAbs"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_abs"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btnTenPower"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="3dp"
+                android:layout_weight="1"
+                android:text="@string/key_ten_power"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+    </LinearLayout>
 
     <!-- Keypad: compact fixed-height rows with gaps, bottom of screen. -->
     <LinearLayout

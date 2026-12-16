@@ -27,6 +27,8 @@ class MainActivity : Activity() {
     private lateinit var historyList: ListView
     private lateinit var historyEmpty: TextView
     private var historyPanelOpen = false
+    private lateinit var sciencePanel: View
+    private var scienceOpen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,6 +42,7 @@ class MainActivity : Activity() {
         historyScrim = findViewById(R.id.historyScrim)
         historyList = findViewById(R.id.historyList)
         historyEmpty = findViewById(R.id.historyEmpty)
+        sciencePanel = findViewById(R.id.sciencePanel)
         setupHistoryPanel()
 
         val digits = mapOf(
@@ -102,7 +105,79 @@ class MainActivity : Activity() {
             update()
         }
         findViewById<Button>(R.id.btnSqrt).setOnClickListener {
-            engine.sqrt()
+            toggleSciencePanel()
+        }
+        findViewById<Button>(R.id.btnParenL).setOnClickListener {
+            engine.inputLeftParen()
+            update()
+        }
+        findViewById<Button>(R.id.btnParenR).setOnClickListener {
+            engine.inputRightParen()
+            update()
+        }
+        findViewById<Button>(R.id.btnPi).setOnClickListener {
+            engine.inputConstant("π")
+            update()
+        }
+        findViewById<Button>(R.id.btnConstE).setOnClickListener {
+            engine.inputConstant("e")
+            update()
+        }
+        findViewById<Button>(R.id.btnSquare).setOnClickListener {
+            engine.inputOperator('^')
+            engine.inputDigit('2')
+            update()
+        }
+        findViewById<Button>(R.id.btnPower).setOnClickListener {
+            engine.inputOperator('^')
+            update()
+        }
+        findViewById<Button>(R.id.btnSin).setOnClickListener {
+            engine.inputFunction("sin")
+            update()
+        }
+        findViewById<Button>(R.id.btnCos).setOnClickListener {
+            engine.inputFunction("cos")
+            update()
+        }
+        findViewById<Button>(R.id.btnTan).setOnClickListener {
+            engine.inputFunction("tan")
+            update()
+        }
+        findViewById<Button>(R.id.btnLn).setOnClickListener {
+            engine.inputFunction("ln")
+            update()
+        }
+        findViewById<Button>(R.id.btnLog).setOnClickListener {
+            engine.inputFunction("log")
+            update()
+        }
+        findViewById<Button>(R.id.btnSqrtFunc).setOnClickListener {
+            engine.inputFunction("sqrt")
+            update()
+        }
+        findViewById<Button>(R.id.btnAsin).setOnClickListener {
+            engine.inputFunction("asin")
+            update()
+        }
+        findViewById<Button>(R.id.btnAcos).setOnClickListener {
+            engine.inputFunction("acos")
+            update()
+        }
+        findViewById<Button>(R.id.btnAtan).setOnClickListener {
+            engine.inputFunction("atan")
+            update()
+        }
+        findViewById<Button>(R.id.btnFactorial).setOnClickListener {
+            engine.inputFactorial()
+            update()
+        }
+        findViewById<Button>(R.id.btnAbs).setOnClickListener {
+            engine.inputFunction("abs")
+            update()
+        }
+        findViewById<Button>(R.id.btnTenPower).setOnClickListener {
+            engine.inputTenPower()
             update()
         }
         findViewById<ImageButton>(R.id.btnHistory).setOnClickListener {
@@ -118,6 +193,15 @@ class MainActivity : Activity() {
             closeHistoryPanel()
         } else {
             super.onBackPressed()
+        }
+    }
+
+    private fun toggleSciencePanel() {
+        scienceOpen = !scienceOpen
+        sciencePanel.visibility = if (scienceOpen) View.VISIBLE else View.GONE
+        if (scienceOpen) {
+            sciencePanel.translationY = -24f * resources.displayMetrics.density
+            sciencePanel.animate().translationY(0f).setDuration(200L).start()
         }
     }
 
