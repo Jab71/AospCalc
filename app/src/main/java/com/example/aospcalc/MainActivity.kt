@@ -8,20 +8,23 @@ import android.widget.TextView
 /**
  * Pure framework activity: android.app.Activity (NOT ComponentActivity),
  * android.widget.* only. All arithmetic lives in CalculatorEngine
- * (pure Kotlin, unit-tested); this class only wires buttons to it.
+ * (pure Kotlin, unit-tested); this class only wires buttons to it and
+ * mirrors its three lines: history / input / output.
  */
 class MainActivity : Activity() {
 
     private val engine = CalculatorEngine()
-    private lateinit var displayText: TextView
-    private lateinit var expressionText: TextView
+    private lateinit var historyText: TextView
+    private lateinit var inputText: TextView
+    private lateinit var outputText: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        displayText = findViewById(R.id.displayText)
-        expressionText = findViewById(R.id.expressionText)
+        historyText = findViewById(R.id.historyText)
+        inputText = findViewById(R.id.inputText)
+        outputText = findViewById(R.id.outputText)
 
         val digits = mapOf(
             R.id.btn0 to '0',
@@ -87,7 +90,8 @@ class MainActivity : Activity() {
     }
 
     private fun update() {
-        displayText.text = engine.display
-        expressionText.text = engine.expression
+        historyText.text = engine.history
+        inputText.text = engine.input
+        outputText.text = engine.output
     }
 }

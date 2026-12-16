@@ -8,136 +8,112 @@ import kotlin.math.floor
  * Pure Kotlin calculator state machine. No Android imports, so it is
  * fully unit-testable on the JVM (see CalculatorEngineTest).
  *
- * Operators are plain chars: '+', '-', '*', '/'. Display symbols are
- * the usual calculator glyphs (×, ÷, −) -- text only, no drawables.
+ * UI model (like a stock Android calculator):
+ *  - [input]   -- the whole expression being typed, e.g. "12+3×4"
+ *  - [output]  -- live preview result, e.g. "= 14" ("" when not computable)
+ *  - [history] -- last completed calculation, e.g. "12 + 3 =" ("" if none)
+ *
+ * Internally operators are plain chars '+', '-', '*', '/'; the getters
+ * render them as the usual calculator glyphs (×, ÷, −) -- text only.
+ * Evaluation respects precedence: × and ÷ before + and −.
  */
 class CalculatorEngine {
 
-    private var entry: String = "0"
-    private var accumulator: Double? = null
-    private var pendingOp: Char? = null
-
-    /** True right after an operator key, before the next operand is typed. */
-    private var awaitingOperand: Boolean = false
-
-    /** True right after '=', before the next digit starts a new calculation. */
+    private var raw: String = "0"
     private var evaluated: Boolean = false
-
     private var error: Boolean = false
 
-    /** Small upper line, e.g. "12 + 3 =". Empty when nothing is pending. */
-    var expression: String = ""
+    var history: String = ""
         private set
 
-    val display: String
-        get() = when {
-            error -> "Error"
-            awaitingOperand && accumulator != null -> format(accumulator!!)
-            else -> entry
+    val input: String
+        get() = if (error) "Error" else pretty(raw)
+
+    val output: String
+        get() {
+            if (error || evaluated) return ""
+            if (!hasBinaryOperator(raw)) return ""
+            val value = evaluate(stripTrailingOperators(raw)) ?: return ""
+            return "= " + format(value)
         }
 
     fun inputDigit(digit: Char) {
         if (!digit.isDigit()) return
         if (error) {
             reset()
-            entry = digit.toString()
+            raw = digit.toString()
             return
         }
         if (evaluated) {
-            accumulator = null
-            pendingOp = null
-            expression = ""
-            evaluated = false
-            awaitingOperand = false
-            entry = digit.toString()
+            startNew(digit.toString())
             return
         }
-        if (awaitingOperand) {
-            entry = digit.toString()
-            awaitingOperand = false
+        val range = lastNumberRange()
+        if (range == null) {
+            // Right after an operator: begin the next operand.
+            if (raw.length < 40) raw += digit
             return
         }
-        entry = when (entry) {
-            "0" -> digit.toString()
-            "-0" -> "-" + digit
-            else -> if (entry.length < 16) entry + digit else entry
+        val token = raw.substring(range)
+        raw = when (token) {
+            "0" -> raw.substring(0, range.first) + digit
+            "-0" -> raw.substring(0, range.first) + "-" + digit
+            else -> if (token.length < 16 && raw.length < 40) raw + digit else raw
         }
     }
 
     fun inputDecimal() {
         if (error) {
             reset()
-            entry = "0."
+            raw = "0."
             return
         }
         if (evaluated) {
-            accumulator = null
-            pendingOp = null
-            expression = ""
-            evaluated = false
-            awaitingOperand = false
-            entry = "0."
+            startNew("0.")
             return
         }
-        if (awaitingOperand) {
-            entry = "0."
-            awaitingOperand = false
+        val range = lastNumberRange()
+        if (range == null) {
+            raw += "0."
             return
         }
-        if (!entry.contains('.')) {
-            entry += "."
+        val token = raw.substring(range)
+        if (!token.contains('.')) {
+            raw += "."
         }
     }
 
     fun inputOperator(op: Char) {
         if (error || op !in "+-*/") return
-        val value = entry.toDoubleOrNull() ?: return
-
-        when {
-            pendingOp != null && accumulator != null && !awaitingOperand -> {
-                // Chained operation: 2 + 3 + ... computes 2+3 first.
-                val result = apply(pendingOp!!, accumulator!!, value)
-                if (result == null) {
-                    enterError()
-                    return
-                }
-                accumulator = result
-                entry = format(result)
-            }
-            pendingOp == null -> {
-                accumulator = value
-            }
-            else -> {
-                // Operator pressed twice in a row (or right after '='):
-                // just replace the pending operator below.
-                if (evaluated) accumulator = value
-            }
+        if (evaluated) {
+            evaluated = false
+            if (raw.length < 40) raw += op
+            return
         }
-
-        pendingOp = op
-        awaitingOperand = true
-        evaluated = false
-        val acc = accumulator ?: return
-        expression = "${format(acc)} ${symbol(op)}"
+        if (raw == "-") return
+        // Drop a dangling unary minus, then a trailing operator, so
+        // pressing a new operator replaces the previous one: 5 + − 3.
+        var s = raw
+        if (s.length > 1 && s.last() == '-' && s[s.length - 2] in "+-*/") {
+            s = s.dropLast(1)
+        }
+        if (s.length > 1 && s.last() in "+-*/") {
+            s = s.dropLast(1)
+        }
+        raw = s + op
     }
 
     fun equals() {
         if (error) return
-        val op = pendingOp ?: return
-        val acc = accumulator ?: return
-        val second = if (awaitingOperand) acc else entry.toDoubleOrNull() ?: return
-
-        val result = apply(op, acc, second)
-        if (result == null) {
-            enterError()
+        val expr = stripTrailingOperators(raw)
+        val value = evaluate(expr)
+        history = prettySpaced(expr) + " ="
+        if (value == null) {
+            error = true
+            evaluated = false
             return
         }
-
-        expression = "${format(acc)} ${symbol(op)} ${format(second)} ="
-        entry = format(result)
-        accumulator = result
-        pendingOp = null
-        awaitingOperand = false
+        raw = format(value)
         evaluated = true
     }
 
@@ -150,55 +126,175 @@ class CalculatorEngine {
             reset()
             return
         }
-        if (evaluated || awaitingOperand) return
-        entry = entry.dropLast(1)
-        if (entry.isEmpty() || entry == "-") {
-            entry = "0"
+        if (evaluated) {
+            raw = "0"
+            evaluated = false
+            history = ""
+            return
+        }
+        raw = raw.dropLast(1)
+        if (raw.isEmpty() || raw == "-") {
+            raw = "0"
         }
     }
 
     fun percent() {
         if (error) return
-        val value = entry.toDoubleOrNull() ?: return
-        val result = value / 100.0
-        entry = format(result)
-        if (evaluated) accumulator = result
-        awaitingOperand = false
+        val range = lastNumberRange() ?: return
+        val value = raw.substring(range).toDoubleOrNull() ?: return
+        replaceLastNumber(range, format(value / 100.0))
     }
 
     fun negate() {
         if (error) return
-        val value = entry.toDoubleOrNull() ?: return
-        val result = -value
-        entry = format(result)
-        if (evaluated) accumulator = result
+        val range = lastNumberRange() ?: return
+        val value = raw.substring(range).toDoubleOrNull() ?: return
+        replaceLastNumber(range, format(-value))
+    }
+
+    // -- internals -----------------------------------------------------
+
+    private fun startNew(text: String) {
+        raw = text
+        evaluated = false
+        history = ""
     }
 
     private fun reset() {
-        entry = "0"
-        accumulator = null
-        pendingOp = null
-        awaitingOperand = false
+        raw = "0"
         evaluated = false
         error = false
-        expression = ""
+        history = ""
     }
 
-    private fun enterError() {
-        error = true
-        accumulator = null
-        pendingOp = null
-        awaitingOperand = false
-        evaluated = false
-        expression = ""
+    private fun replaceLastNumber(range: IntRange, replacement: String) {
+        raw = raw.substring(0, range.first) + replacement + raw.substring(range.last + 1)
     }
 
-    private fun apply(op: Char, a: Double, b: Double): Double? = when (op) {
-        '+' -> a + b
-        '-' -> a - b
-        '*' -> a * b
-        '/' -> if (b == 0.0) null else a / b
-        else -> null
+    /**
+     * Range of the last number token (including its unary minus when the
+     * minus is a sign, not a binary operator), or null when the input
+     * ends with an operator / has no digits yet.
+     */
+    private fun lastNumberRange(): IntRange? {
+        var i = raw.length - 1
+        while (i >= 0 && (raw[i].isDigit() || raw[i] == '.')) {
+            i--
+        }
+        var start = i + 1
+        if (start >= raw.length) return null
+        // i points at the char before the token: include it when it is a
+        // unary minus (start of input, or right after another operator).
+        if (i >= 0 && raw[i] == '-' && (i == 0 || raw[i - 1] in "+-*/")) {
+            start = i
+        }
+        return start until raw.length
+    }
+
+    private fun hasBinaryOperator(s: String): Boolean {
+        for (idx in 1 until s.length) {
+            if (s[idx] in "+-*/") return true
+        }
+        return false
+    }
+
+    private fun stripTrailingOperators(s: String): String {
+        var out = s
+        while (out.length > 1 && out.last() in "+-*/") {
+            out = out.dropLast(1)
+        }
+        return out
+    }
+
+    /** Evaluates a complete expression; null on malformed input or ÷0. */
+    private fun evaluate(expr: String): Double? {
+        val e = stripTrailingOperators(expr)
+        if (e.isEmpty() || e == "-") return null
+
+        val nums = mutableListOf<Double>()
+        val ops = mutableListOf<Char>()
+        var i = 0
+        var expectNumber = true
+        while (i < e.length) {
+            if (expectNumber) {
+                val start = i
+                if (e[i] == '-') i++
+                var seenDigit = false
+                var seenDot = false
+                while (i < e.length && (e[i].isDigit() || e[i] == '.')) {
+                    if (e[i].isDigit()) seenDigit = true
+                    if (e[i] == '.') {
+                        if (seenDot) return null
+                        seenDot = true
+                    }
+                    i++
+                }
+                if (!seenDigit) return null
+                nums.add(e.substring(start, i).toDoubleOrNull() ?: return null)
+                expectNumber = false
+            } else {
+                val c = e[i]
+                if (c !in "+-*/") return null
+                ops.add(c)
+                i++
+                expectNumber = true
+            }
+        }
+        if (expectNumber || nums.isEmpty() || ops.size != nums.size - 1) return null
+
+        // First pass: × and ÷ left to right. Second pass: + and −.
+        val terms = mutableListOf(nums[0])
+        val addOps = mutableListOf<Char>()
+        for (idx in ops.indices) {
+            val rhs = nums[idx + 1]
+            when (ops[idx]) {
+                '*' -> terms[terms.lastIndex] = terms.last() * rhs
+                '/' -> {
+                    if (rhs == 0.0) return null
+                    terms[terms.lastIndex] = terms.last() / rhs
+                }
+                else -> {
+                    terms.add(rhs)
+                    addOps.add(ops[idx])
+                }
+            }
+        }
+        var result = terms[0]
+        for (idx in addOps.indices) {
+            result = if (addOps[idx] == '+') result + terms[idx + 1] else result - terms[idx + 1]
+        }
+        return result
+    }
+
+    private fun pretty(s: String): String = s.map { c ->
+        when (c) {
+            '*' -> '×'
+            '/' -> '÷'
+            '-' -> '−'
+            else -> c
+        }
+    }.joinToString("")
+
+    /** "12+3" -> "12 + 3" with formatted numbers, for the history line. */
+    private fun prettySpaced(expr: String): String {
+        val parts = mutableListOf<String>()
+        var i = 0
+        var expectNumber = true
+        while (i < expr.length) {
+            if (expectNumber) {
+                val start = i
+                if (expr[i] == '-') i++
+                while (i < expr.length && (expr[i].isDigit() || expr[i] == '.')) i++
+                val value = expr.substring(start, i).toDoubleOrNull()
+                parts.add(if (value != null) format(value).replace("-", "−") else expr.substring(start, i))
+                expectNumber = false
+            } else {
+                parts.add(symbol(expr[i]))
+                i++
+                expectNumber = true
+            }
+        }
+        return parts.joinToString(" ")
     }
 
     private fun symbol(op: Char): String = when (op) {

@@ -12,25 +12,44 @@ class CalculatorEngineTest {
     }
 
     @Test
-    fun digitsBuildNumber() {
+    fun digitsBuildInputWithoutOutput() {
         val c = CalculatorEngine()
         type(c, "12")
-        assertEquals("12", c.display)
+        assertEquals("12", c.input)
+        assertEquals("", c.output)
+        assertEquals("", c.history)
     }
 
     @Test
-    fun additionShowsExpressionAndResult() {
+    fun livePreviewWhileTypingAndEqualsMovesToHistory() {
         val c = CalculatorEngine()
         type(c, "12")
         c.inputOperator('+')
         type(c, "3")
+        assertEquals("12+3", c.input)
+        assertEquals("= 15", c.output)
         c.equals()
-        assertEquals("15", c.display)
-        assertEquals("12 + 3 =", c.expression)
+        assertEquals("15", c.input)
+        assertEquals("", c.output)
+        assertEquals("12 + 3 =", c.history)
     }
 
     @Test
-    fun chainedOperatorsComputeIntermediate() {
+    fun multiplicationHasPrecedenceOverAddition() {
+        val c = CalculatorEngine()
+        type(c, "2")
+        c.inputOperator('+')
+        type(c, "3")
+        c.inputOperator('*')
+        type(c, "4")
+        assertEquals("2+3×4", c.input)
+        assertEquals("= 14", c.output)
+        c.equals()
+        assertEquals("14", c.input)
+    }
+
+    @Test
+    fun chainedAddition() {
         val c = CalculatorEngine()
         type(c, "2")
         c.inputOperator('+')
@@ -38,19 +57,21 @@ class CalculatorEngineTest {
         c.inputOperator('+')
         type(c, "4")
         c.equals()
-        assertEquals("9", c.display)
+        assertEquals("9", c.input)
     }
 
     @Test
-    fun divisionByZeroShowsErrorAndDigitResets() {
+    fun divisionByZeroHasNoPreviewAndEqualsShowsError() {
         val c = CalculatorEngine()
         type(c, "5")
         c.inputOperator('/')
         type(c, "0")
+        assertEquals("", c.output)
         c.equals()
-        assertEquals("Error", c.display)
+        assertEquals("Error", c.input)
         c.inputDigit('7')
-        assertEquals("7", c.display)
+        assertEquals("7", c.input)
+        assertEquals("", c.history)
     }
 
     @Test
@@ -60,37 +81,44 @@ class CalculatorEngineTest {
         c.inputOperator('+')
         type(c, "2.5")
         c.equals()
-        assertEquals("4", c.display)
+        assertEquals("4", c.input)
     }
 
     @Test
-    fun percentDividesCurrentNumberBy100() {
+    fun percentAppliesToLastNumber() {
         val c = CalculatorEngine()
-        type(c, "50")
+        type(c, "200")
+        c.inputOperator('+')
+        type(c, "10")
         c.percent()
-        assertEquals("0.5", c.display)
+        assertEquals("200+0.1", c.input)
+        c.equals()
+        assertEquals("200.1", c.input)
     }
 
     @Test
-    fun negateTogglesSign() {
+    fun negateAppliesToLastNumber() {
         val c = CalculatorEngine()
-        type(c, "5")
+        type(c, "12")
+        c.inputOperator('+')
+        type(c, "3")
         c.negate()
-        assertEquals("-5", c.display)
-        c.negate()
-        assertEquals("5", c.display)
+        assertEquals("12+−3", c.input)
+        assertEquals("= 9", c.output)
     }
 
     @Test
-    fun backspaceRemovesLastDigitAndStopsAtZero() {
+    fun backspaceDeletesLastCharacterOfWholeInput() {
         val c = CalculatorEngine()
-        type(c, "123")
+        type(c, "12")
+        c.inputOperator('+')
+        type(c, "3")
         c.backspace()
-        assertEquals("12", c.display)
+        assertEquals("12+", c.input)
+        assertEquals("= 12", c.output)
         c.backspace()
-        c.backspace()
-        c.backspace()
-        assertEquals("0", c.display)
+        assertEquals("12", c.input)
+        assertEquals("", c.output)
     }
 
     @Test
@@ -100,8 +128,9 @@ class CalculatorEngineTest {
         c.inputOperator('+')
         type(c, "9")
         c.clear()
-        assertEquals("0", c.display)
-        assertEquals("", c.expression)
+        assertEquals("0", c.input)
+        assertEquals("", c.output)
+        assertEquals("", c.history)
     }
 
     @Test
@@ -110,18 +139,35 @@ class CalculatorEngineTest {
         type(c, "5")
         c.inputOperator('+')
         c.inputOperator('-')
+        assertEquals("5−", c.input)
         type(c, "3")
         c.equals()
-        assertEquals("2", c.display)
+        assertEquals("2", c.input)
     }
 
     @Test
-    fun fractionIsRoundedToTenDecimalPlaces() {
+    fun fractionPreviewIsRoundedToTenDecimalPlaces() {
         val c = CalculatorEngine()
         type(c, "1")
         c.inputOperator('/')
         type(c, "3")
+        assertEquals("= 0.3333333333", c.output)
         c.equals()
-        assertEquals("0.3333333333", c.display)
+        assertEquals("0.3333333333", c.input)
+    }
+
+    @Test
+    fun operatorAfterEqualsContinuesFromResult() {
+        val c = CalculatorEngine()
+        type(c, "2")
+        c.inputOperator('+')
+        type(c, "3")
+        c.equals()
+        c.inputOperator('*')
+        type(c, "4")
+        assertEquals("5×4", c.input)
+        c.equals()
+        assertEquals("20", c.input)
+        assertEquals("5 × 4 =", c.history)
     }
 }
