@@ -1,7 +1,10 @@
 package com.example.aospcalc
 
 import android.app.Activity
+import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.WindowInsets
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.TextView
@@ -27,6 +30,7 @@ class MainActivity : Activity() {
         historyText = findViewById(R.id.historyText)
         inputText = findViewById(R.id.inputText)
         outputText = findViewById(R.id.outputText)
+        applySystemBarInsets(findViewById(R.id.rootLayout))
 
         val digits = mapOf(
             R.id.btn0 to '0',
@@ -97,6 +101,47 @@ class MainActivity : Activity() {
         }
 
         update()
+    }
+
+    /**
+     * Edge-to-edge fix (targetSdk 35): pad the root layout by the system
+     * bar insets on top of its XML padding, so the keypad never slides
+     * under the firmware navigation bar and the top row never slides
+     * under the status bar / notification shade. Pure framework API.
+     */
+    private fun applySystemBarInsets(root: View) {
+        val baseLeft = root.paddingLeft
+        val baseTop = root.paddingTop
+        val baseRight = root.paddingRight
+        val baseBottom = root.paddingBottom
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            var left = 0
+            var top = 0
+            var right = 0
+            var bottom = 0
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars())
+                left = bars.left
+                top = bars.top
+                right = bars.right
+                bottom = bars.bottom
+            } else {
+                @Suppress("DEPRECATION")
+                val bars = insets.systemWindowInsets
+                left = bars.left
+                top = bars.top
+                right = bars.right
+                bottom = bars.bottom
+            }
+            view.setPadding(
+                baseLeft + left,
+                baseTop + top,
+                baseRight + right,
+                baseBottom + bottom
+            )
+            insets
+        }
+        root.requestApplyInsets()
     }
 
     private fun update() {
