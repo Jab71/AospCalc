@@ -3,6 +3,7 @@ package com.example.aospcalc
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.sqrt
 
 /**
  * Pure Kotlin calculator state machine. No Android imports, so it is
@@ -34,7 +35,7 @@ class CalculatorEngine {
             if (error || evaluated) return ""
             if (!hasBinaryOperator(raw)) return ""
             val value = evaluate(stripTrailingOperators(raw)) ?: return ""
-            return "= " + format(value)
+            return "= " + displayFormat(value)
         }
 
     fun inputDigit(digit: Char) {
@@ -150,6 +151,19 @@ class CalculatorEngine {
         val range = lastNumberRange() ?: return
         val value = raw.substring(range).toDoubleOrNull() ?: return
         replaceLastNumber(range, format(-value))
+    }
+
+    /** Square root of the last number token, e.g. "2+9" -> "2+3". */
+    fun sqrt() {
+        if (error) return
+        val range = lastNumberRange() ?: return
+        val value = raw.substring(range).toDoubleOrNull() ?: return
+        if (value < 0.0) {
+            error = true
+            evaluated = false
+            return
+        }
+        replaceLastNumber(range, format(sqrt(value)))
     }
 
     // -- internals -----------------------------------------------------
@@ -271,9 +285,13 @@ class CalculatorEngine {
             '*' -> '×'
             '/' -> '÷'
             '-' -> '−'
+            '.' -> ','
             else -> c
         }
     }.joinToString("")
+
+    /** Internal values use '.', the UI shows the locale decimal comma. */
+    private fun displayFormat(value: Double): String = format(value).replace('.', ',')
 
     /** "12+3" -> "12 + 3" with formatted numbers, for the history line. */
     private fun prettySpaced(expr: String): String {
@@ -286,7 +304,7 @@ class CalculatorEngine {
                 if (expr[i] == '-') i++
                 while (i < expr.length && (expr[i].isDigit() || expr[i] == '.')) i++
                 val value = expr.substring(start, i).toDoubleOrNull()
-                parts.add(if (value != null) format(value).replace("-", "−") else expr.substring(start, i))
+                parts.add(if (value != null) displayFormat(value).replace("-", "−") else expr.substring(start, i))
                 expectNumber = false
             } else {
                 parts.add(symbol(expr[i]))

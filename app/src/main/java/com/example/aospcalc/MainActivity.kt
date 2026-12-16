@@ -3,7 +3,9 @@ package com.example.aospcalc
 import android.app.Activity
 import android.os.Bundle
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.TextView
+import android.widget.Toast
 
 /**
  * Pure framework activity: android.app.Activity (NOT ComponentActivity),
@@ -84,6 +86,14 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnNegate).setOnClickListener {
             engine.negate()
             update()
+        }
+        findViewById<Button>(R.id.btnSqrt).setOnClickListener {
+            engine.sqrt()
+            update()
+        }
+        findViewById<ImageButton>(R.id.btnHistory).setOnClickListener {
+            val text = engine.history.ifEmpty { getString(R.string.history_empty) }
+            Toast.makeText(this, text, Toast.LENGTH_LONG).show()
         }
 
         update()

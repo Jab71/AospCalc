@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Stock Android calculator layout, pure AOSP edition:
-     history (small) / input (big) / output (accent) TextViews on top,
-     a full-screen keypad of framework Buttons below.
+     history (small) / input (big) / output (accent) TextViews in the
+     empty upper area, a compact fixed-height keypad of framework
+     Buttons at the bottom (rows do not stretch over the screen).
      Colours come only from theme attributes (?android:attr/colorAccent,
      textColorPrimary/Secondary): no custom colors, styles or drawables. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -10,34 +11,75 @@
     android:orientation="vertical"
     android:padding="16dp">
 
-    <TextView
-        android:id="@+id/historyText"
+    <!-- Top bar: history (system icon) left, square root (text) right. -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="end"
-        android:minHeight="24dp"
-        android:textAppearance="?android:attr/textAppearanceMedium"
-        android:textColor="?android:attr/textColorSecondary" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/inputText"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="end"
-        android:maxLines="2"
-        android:minHeight="60dp"
-        android:text="0"
-        android:textColor="?android:attr/textColorPrimary"
-        android:textSize="44sp" />
+        <ImageButton
+            android:id="@+id/btnHistory"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/desc_history"
+            android:src="@android:drawable/ic_menu_recent_history" />
 
-    <TextView
-        android:id="@+id/outputText"
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/btnSqrt"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/desc_sqrt"
+            android:text="@string/key_sqrt"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="24sp" />
+    </LinearLayout>
+
+    <!-- Display block sits at the bottom of the empty upper area. -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="end"
-        android:minHeight="36dp"
-        android:textColor="?android:attr/colorAccent"
-        android:textSize="28sp" />
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="bottom"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/historyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:minHeight="24dp"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:textColor="?android:attr/textColorSecondary" />
+
+        <TextView
+            android:id="@+id/inputText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:maxLines="2"
+            android:minHeight="68dp"
+            android:text="0"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="56sp" />
+
+        <TextView
+            android:id="@+id/outputText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:minHeight="36dp"
+            android:textColor="?android:attr/colorAccent"
+            android:textSize="28sp" />
+
+    </LinearLayout>
 
     <View
         android:layout_width="match_parent"
@@ -46,17 +88,16 @@
         android:layout_marginBottom="12dp"
         android:background="?android:attr/listDivider" />
 
+    <!-- Keypad: compact fixed-height rows with gaps, bottom of screen. -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="wrap_content"
         android:orientation="vertical">
 
         <!-- Row 1: C DEL % ÷ -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="64dp"
             android:orientation="horizontal">
 
             <Button
@@ -100,8 +141,7 @@
         <!-- Row 2: 7 8 9 × -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="64dp"
             android:orientation="horizontal">
 
             <Button
@@ -145,8 +185,7 @@
         <!-- Row 3: 4 5 6 − -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="64dp"
             android:orientation="horizontal">
 
             <Button
@@ -190,8 +229,7 @@
         <!-- Row 4: 1 2 3 + -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="64dp"
             android:orientation="horizontal">
 
             <Button
@@ -235,8 +273,7 @@
         <!-- Row 5: ± 0 . = -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="64dp"
             android:orientation="horizontal">
 
             <Button

@@ -75,13 +75,16 @@ class CalculatorEngineTest {
     }
 
     @Test
-    fun decimalAdditionFormatsIntegerWithoutTrailingZeros() {
+    fun decimalPointIsShownAsComma() {
         val c = CalculatorEngine()
         type(c, "1.5")
+        assertEquals("1,5", c.input)
         c.inputOperator('+')
         type(c, "2.5")
+        assertEquals("1,5+2,5", c.input)
         c.equals()
         assertEquals("4", c.input)
+        assertEquals("1,5 + 2,5 =", c.history)
     }
 
     @Test
@@ -91,9 +94,9 @@ class CalculatorEngineTest {
         c.inputOperator('+')
         type(c, "10")
         c.percent()
-        assertEquals("200+0.1", c.input)
+        assertEquals("200+0,1", c.input)
         c.equals()
-        assertEquals("200.1", c.input)
+        assertEquals("200,1", c.input)
     }
 
     @Test
@@ -151,9 +154,9 @@ class CalculatorEngineTest {
         type(c, "1")
         c.inputOperator('/')
         type(c, "3")
-        assertEquals("= 0.3333333333", c.output)
+        assertEquals("= 0,3333333333", c.output)
         c.equals()
-        assertEquals("0.3333333333", c.input)
+        assertEquals("0,3333333333", c.input)
     }
 
     @Test
@@ -169,5 +172,33 @@ class CalculatorEngineTest {
         c.equals()
         assertEquals("20", c.input)
         assertEquals("5 × 4 =", c.history)
+    }
+
+    @Test
+    fun sqrtAppliesToLastNumber() {
+        val c = CalculatorEngine()
+        type(c, "9")
+        c.sqrt()
+        assertEquals("3", c.input)
+    }
+
+    @Test
+    fun sqrtInExpressionAppliesToLastNumberOnly() {
+        val c = CalculatorEngine()
+        type(c, "2")
+        c.inputOperator('+')
+        type(c, "9")
+        c.sqrt()
+        assertEquals("2+3", c.input)
+        assertEquals("= 5", c.output)
+    }
+
+    @Test
+    fun sqrtOfNegativeShowsError() {
+        val c = CalculatorEngine()
+        type(c, "9")
+        c.negate()
+        c.sqrt()
+        assertEquals("Error", c.input)
     }
 }
