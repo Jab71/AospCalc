@@ -18,6 +18,9 @@ import kotlin.math.sqrt
  * render them as the usual calculator glyphs (×, ÷, −) -- text only.
  * Evaluation respects precedence: × and ÷ before + and −.
  */
+/** One journal record: spaced expression as shown, result in internal dot form. */
+data class HistoryEntry(val expression: String, val result: String)
+
 class CalculatorEngine {
 
     private var raw: String = "0"
@@ -26,6 +29,12 @@ class CalculatorEngine {
 
     var history: String = ""
         private set
+
+    /** Journal buffer, newest first, capped at [MAX_HISTORY] entries. */
+    private val buffer = mutableListOf<HistoryEntry>()
+
+    val historyEntries: List<HistoryEntry>
+        get() = buffer.toList()
 
     val input: String
         get() = if (error) "Error" else pretty(raw)
@@ -108,14 +117,41 @@ class CalculatorEngine {
         if (error) return
         val expr = stripTrailingOperators(raw)
         val value = evaluate(expr)
-        history = prettySpaced(expr) + " ="
+        val spaced = prettySpaced(expr)
+        history = spaced + " ="
         if (value == null) {
             error = true
             evaluated = false
             return
         }
+        buffer.add(0, HistoryEntry(spaced, format(value)))
+        while (buffer.size > MAX_HISTORY) {
+            buffer.removeAt(buffer.lastIndex)
+        }
         raw = format(value)
         evaluated = true
+    }
+
+    /** Loads a journal result as the current input (tap on a history row). */
+    fun loadResult(result: String) {
+        if (result.toDoubleOrNull() == null) return
+        error = false
+        raw = result
+        evaluated = true
+    }
+
+    /** Empties the journal buffer; the current input is left untouched. */
+    fun clearHistory() {
+        buffer.clear()
+    }
+
+    /** Restores a journal buffer (e.g. from SharedPreferences), newest first. */
+    fun restoreHistory(entries: List<HistoryEntry>) {
+        buffer.clear()
+        buffer.addAll(entries.take(MAX_HISTORY))
+        if (entries.isNotEmpty()) {
+            history = entries.first().expression + " ="
+        }
     }
 
     fun clear() {
@@ -324,6 +360,8 @@ class CalculatorEngine {
     }
 
     companion object {
+        const val MAX_HISTORY = 100
+
         /** Integers print without decimals; fractions round to 10 places. */
         fun format(value: Double): String {
             if (!value.isFinite()) return "Error"

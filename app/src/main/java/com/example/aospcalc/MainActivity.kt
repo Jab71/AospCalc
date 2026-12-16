@@ -1,14 +1,11 @@
 package com.example.aospcalc
 
 import android.app.Activity
-import android.os.Build
+import android.content.Intent
 import android.os.Bundle
-import android.view.View
-import android.view.WindowInsets
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.TextView
-import android.widget.Toast
 
 /**
  * Pure framework activity: android.app.Activity (NOT ComponentActivity),
@@ -96,57 +93,52 @@ class MainActivity : Activity() {
             update()
         }
         findViewById<ImageButton>(R.id.btnHistory).setOnClickListener {
-            val text = engine.history.ifEmpty { getString(R.string.history_empty) }
-            Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+            startActivityForResult(Intent(this, HistoryActivity::class.java), REQUEST_HISTORY)
         }
 
         update()
     }
 
-    /**
-     * Edge-to-edge fix (targetSdk 35): pad the root layout by the system
-     * bar insets on top of its XML padding, so the keypad never slides
-     * under the firmware navigation bar and the top row never slides
-     * under the status bar / notification shade. Pure framework API.
-     */
-    private fun applySystemBarInsets(root: View) {
-        val baseLeft = root.paddingLeft
-        val baseTop = root.paddingTop
-        val baseRight = root.paddingRight
-        val baseBottom = root.paddingBottom
-        root.setOnApplyWindowInsetsListener { view, insets ->
-            var left = 0
-            var top = 0
-            var right = 0
-            var bottom = 0
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val bars = insets.getInsets(WindowInsets.Type.systemBars())
-                left = bars.left
-                top = bars.top
-                right = bars.right
-                bottom = bars.bottom
-            } else {
-                @Suppress("DEPRECATION")
-                val bars = insets.systemWindowInsets
-                left = bars.left
-                top = bars.top
-                right = bars.right
-                bottom = bars.bottom
-            }
-            view.setPadding(
-                baseLeft + left,
-                baseTop + top,
-                baseRight + right,
-                baseBottom + bottom
-            )
-            insets
+    @Deprecated("Legacy framework result API: no AndroidX in this app")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_HISTORY && resultCode == RESULT_OK) {
+            data?.getStringExtra(HistoryActivity.EXTRA_RESULT)?.let { engine.loadResult(it) }
+            update()
         }
-        root.requestApplyInsets()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        saveHistory()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadHistory()
+        update()
+    }
+
+    /** Persists the journal buffer so it survives process death. */
+    private fun saveHistory() {
+        getSharedPreferences(HistoryCodec.PREFS_NAME, MODE_PRIVATE)
+            .edit()
+            .putString(HistoryCodec.PREFS_KEY, HistoryCodec.encode(engine.historyEntries))
+            .apply()
+    }
+
+    private fun loadHistory() {
+        val prefs = getSharedPreferences(HistoryCodec.PREFS_NAME, MODE_PRIVATE)
+        engine.restoreHistory(HistoryCodec.decode(prefs.getString(HistoryCodec.PREFS_KEY, null)))
     }
 
     private fun update() {
         historyText.text = engine.history
         inputText.text = engine.input
         outputText.text = engine.output
+    }
+
+    companion object {
+        private const val REQUEST_HISTORY = 1001
     }
 }

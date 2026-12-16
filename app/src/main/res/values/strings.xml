@@ -17,6 +17,8 @@
     <string name="desc_history">History</string>
     <string name="desc_sqrt">Square root</string>
     <string name="history_empty">History is empty</string>
+    <string name="history_title">History</string>
+    <string name="clear_history">Clear history</string>
     <string name="key_0">0</string>
     <string name="key_1">1</string>
     <string name="key_2">2</string>
